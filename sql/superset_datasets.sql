@@ -82,9 +82,6 @@ WITH
           AND g.gap_sec BETWEEN 1 AND 1800
           AND s.game_id != 0
         GROUP BY s.game_id
-    ),
-    platform AS (
-        SELECT sum(vh_prev) AS p_prev, sum(vh_now) AS p_now FROM per_game
     )
 SELECT
     game,
@@ -92,8 +89,15 @@ SELECT
     vh_now,
     round(100 * (vh_now - vh_prev) / vh_prev, 1) AS growth_pct,
     round(100 * ((vh_now / vh_prev) / (p_now / p_prev) - 1), 1) AS vs_platform_pct
-FROM per_game
-CROSS JOIN platform
+FROM (
+    SELECT
+        game,
+        vh_prev,
+        vh_now,
+        sum(vh_prev) OVER () AS p_prev,
+        sum(vh_now) OVER () AS p_now
+    FROM per_game
+)
 WHERE vh_prev >= 50000 AND vh_now > 0
 ORDER BY vs_platform_pct DESC;
 

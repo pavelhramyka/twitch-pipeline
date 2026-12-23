@@ -4,14 +4,14 @@ css: ''
 slug: null
 certified_by: ''
 certification_details: ''
-published: false
+published: true
 uuid: 07a868fd-af44-496a-b669-c01a1d5d7470
 position:
   CHART-explore-10-1:
     children: []
     id: CHART-explore-10-1
     meta:
-      chartId: 10
+      chartId: 11
       height: 50
       sliceName: Top 5 games over time
       uuid: e9b635b7-5bed-46ac-8131-26523901f530
@@ -25,7 +25,7 @@ position:
     children: []
     id: CHART-explore-11-1
     meta:
-      chartId: 11
+      chartId: 13
       height: 50
       sliceName: Viewer-hours by game (last 24h)
       uuid: ece7ac71-dbf7-4928-9e03-90120c186e8a
@@ -39,7 +39,7 @@ position:
     children: []
     id: CHART-explore-15-1
     meta:
-      chartId: 15
+      chartId: 10
       height: 50
       sliceName: Game growth vs platform (24h vs previous 24h)
       uuid: e2f82a4e-9c64-41eb-82d1-628263e8fe34
@@ -53,7 +53,7 @@ position:
     children: []
     id: CHART-explore-9-1
     meta:
-      chartId: 9
+      chartId: 12
       height: 50
       sliceName: Total viewers over time
       uuid: 1af2c0aa-4542-4ddd-bdd9-397a27bd00a9
@@ -289,5 +289,5 @@ metadata:
   label_colors: {}
   color_scheme_domain: []
   cross_filters_enabled: true
-  default_filters: '{}'
+  native_filter_configuration: []
 version: 1.0.0
