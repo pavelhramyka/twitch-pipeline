@@ -1,0 +1,37 @@
+slice_name: Game growth vs platform (24h vs previous 24h)
+description: null
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  datasource: 15__table
+  viz_type: table
+  slice_id: 10
+  query_mode: raw
+  groupby: []
+  temporal_columns_lookup: {}
+  all_columns:
+  - game
+  - growth_pct
+  - vs_platform_pct
+  - vh_prev
+  - vh_now
+  percent_metrics: []
+  adhoc_filters: []
+  order_by_cols:
+  - '["vs_platform_pct", false]'
+  row_limit: 10
+  table_timestamp_format: smart_date
+  allow_render_html: true
+  show_cell_bars: true
+  color_pn: true
+  comparison_color_scheme: Green
+  extra_form_data: {}
+  dashboards:
+  - 3
+query_context: '{"datasource":{"id":15,"type":"table"},"force":false,"queries":[{"filters":[],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":["game","growth_pct","vs_platform_pct","vh_prev","vh_now"],"orderby":[["vs_platform_pct",false]],"annotation_layers":[],"row_limit":10,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{},"post_processing":[],"time_offsets":[]}],"form_data":{"datasource":"15__table","viz_type":"table","slice_id":10,"query_mode":"raw","groupby":[],"temporal_columns_lookup":{},"all_columns":["game","growth_pct","vs_platform_pct","vh_prev","vh_now"],"percent_metrics":[],"adhoc_filters":[],"order_by_cols":["[\"vs_platform_pct\",
+  false]"],"row_limit":10,"table_timestamp_format":"smart_date","allow_render_html":true,"show_cell_bars":true,"color_pn":true,"comparison_color_scheme":"Green","extra_form_data":{},"dashboards":[3],"force":false,"result_format":"json","result_type":"full","include_time":false},"result_format":"json","result_type":"full"}'
+cache_timeout: null
+uuid: e2f82a4e-9c64-41eb-82d1-628263e8fe34
+version: 1.0.0
+dataset_uuid: d75281e3-6e6f-4f67-b980-8c57dcd0a805

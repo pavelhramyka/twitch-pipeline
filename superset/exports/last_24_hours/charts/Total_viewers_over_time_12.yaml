@@ -1,0 +1,61 @@
+slice_name: Total viewers over time
+description: null
+certified_by: null
+certification_details: null
+viz_type: echarts_timeseries_line
+params:
+  datasource: 8__table
+  viz_type: echarts_timeseries_line
+  slice_id: 9
+  x_axis: snapshot_ts
+  time_grain_sqla: PT10M
+  x_axis_sort_asc: true
+  x_axis_sort_series: name
+  x_axis_sort_series_ascending: true
+  metrics:
+  - aggregate: null
+    column: null
+    datasourceWarning: false
+    expressionType: SQL
+    hasCustomLabel: true
+    label: viewers_per_snapshot
+    optionName: metric_s31szmyyhwm_pks7rem9fnk
+    sqlExpression: SUM(viewer_count) / COUNT(DISTINCT snapshot_ts)
+  groupby: []
+  adhoc_filters:
+  - clause: WHERE
+    comparator: No filter
+    expressionType: SIMPLE
+    operator: TEMPORAL_RANGE
+    subject: snapshot_ts
+  order_desc: true
+  row_limit: 10000
+  truncate_metric: true
+  show_empty_columns: true
+  comparison_type: values
+  annotation_layers: []
+  forecastPeriods: 10
+  forecastInterval: 0.8
+  x_axis_title_margin: 15
+  y_axis_title_margin: 15
+  y_axis_title_position: Left
+  sort_series_type: sum
+  color_scheme: supersetColors
+  seriesType: line
+  show_value: false
+  show_legend: true
+  legendType: scroll
+  legendOrientation: top
+  x_axis_time_format: '%Y-%m-%d %H:%M:%S'
+  rich_tooltip: true
+  tooltipTimeFormat: smart_date
+  y_axis_format: SMART_NUMBER
+  truncateXAxis: true
+  extra_form_data: {}
+  dashboards:
+  - 3
+query_context: null
+cache_timeout: null
+uuid: 1af2c0aa-4542-4ddd-bdd9-397a27bd00a9
+version: 1.0.0
+dataset_uuid: 0ee61f75-bb79-4f1d-bdd4-95ada049160f
