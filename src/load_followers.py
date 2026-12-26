@@ -5,14 +5,10 @@
 """
 import argparse
 import json
-import os
 import sys
 from datetime import date, datetime, timezone
 
-import boto3
-import clickhouse_connect
-
-from ingest_streams import BUCKET, MINIO_ENDPOINT, MINIO_PASSWORD, MINIO_USER
+from pipeline_connections import BUCKET, clickhouse_client, s3_client
 
 TABLE = "twitch.streamer_followers"
 UINT32_MAX = 4_294_967_295
@@ -20,13 +16,7 @@ UINT32_MAX = 4_294_967_295
 
 def read_raw(prefix: str) -> tuple[dict[int, int], int, int]:
     """Возвращает ({user_id: total}, число частей, число отброшенных записей)."""
-    s3 = boto3.client(
-        "s3",
-        endpoint_url=MINIO_ENDPOINT,
-        aws_access_key_id=MINIO_USER,
-        aws_secret_access_key=MINIO_PASSWORD,
-        region_name="us-east-1",
-    )
+    s3 = s3_client()
     data: dict[int, int] = {}
     parts = bad = 0
     paginator = s3.get_paginator("list_objects_v2")
@@ -60,12 +50,7 @@ def main() -> int:
         print("ОШИБКА: в raw нет данных за этот день")
         return 1
 
-    ch = clickhouse_connect.get_client(
-        host=os.getenv("CLICKHOUSE_HOST", "localhost"),
-        port=8123,
-        username=os.getenv("CLICKHOUSE_USER"),
-        password=os.getenv("CLICKHOUSE_PASSWORD"),
-    )
+    ch = clickhouse_client()
 
     existing = {
         r[0]

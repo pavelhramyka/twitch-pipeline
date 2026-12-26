@@ -107,7 +107,7 @@ Game genres are provided by [IGDB.com](https://www.igdb.com/). IGDB data is used
 | Path | What it holds |
 |---|---|
 | `dags/` | One file per Airflow DAG (`<dag_id>_dag.py`) |
-| `src/` | `ingest_streams.py`, `ingest_games.py`, `ingest_followers.py` write to `raw`; `load_streams.py`, `load_games.py`, `load_followers.py` load into ClickHouse; `quality_checks.py` runs the data quality checks |
+| `src/` | `ingest_streams.py`, `ingest_games.py`, `ingest_followers.py` write to `raw`; `load_streams.py`, `load_games.py`, `load_followers.py` load into ClickHouse; `quality_checks.py` runs the data quality checks. `pipeline_connections.py` holds the shared code: settings from the environment, the Twitch app token, and the MinIO and ClickHouse clients |
 | `spark_jobs/` | `write_streams_staging.py`: Spark job from `raw` to `staging` (streams only) |
 | `sql/` | `01`-`05`: ClickHouse objects, run in numeric order. `superset_datasets.sql`: queries of the Superset virtual datasets (not a migration, so it has no number) |
 | `superset/exports/` | Exported Superset dashboards, one folder per dashboard |

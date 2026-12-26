@@ -2,27 +2,17 @@ import json
 import os
 from datetime import datetime, timezone
 
-import boto3
-import clickhouse_connect
-from dotenv import load_dotenv
+from pipeline_connections import BUCKET, clickhouse_client, s3_client
 
-load_dotenv()
-
-s3 = boto3.client(
-    "s3",
-    endpoint_url=os.getenv("MINIO_ENDPOINT", "http://localhost:9000"),
-    aws_access_key_id=os.getenv("MINIO_ROOT_USER"),
-    aws_secret_access_key=os.getenv("MINIO_ROOT_PASSWORD"),
-    region_name="us-east-1",
-)
+s3 = s3_client()
 
 keys = []
-for page in s3.get_paginator("list_objects_v2").paginate(Bucket="twitch-data", Prefix="raw/games/"):
+for page in s3.get_paginator("list_objects_v2").paginate(Bucket=BUCKET, Prefix="raw/games/"):
     keys += [o["Key"] for o in page.get("Contents", [])]
 if not keys:
     raise SystemExit("No files in raw/games/")
 key = max(keys)  # в имени дата и время в UTC, максимум = самый свежий файл
-payload = json.loads(s3.get_object(Bucket="twitch-data", Key=key)["Body"].read())
+payload = json.loads(s3.get_object(Bucket=BUCKET, Key=key)["Body"].read())
 print("Reading", key)
 
 games = {r["game_id"]: {"name": r["name"], "igdb_id": ""} for r in payload["requested"]}
@@ -49,12 +39,7 @@ for gid, g in games.items():
         now,
     ])
 
-ch = clickhouse_connect.get_client(
-    host=os.getenv("CLICKHOUSE_HOST", "localhost"),
-    port=8123,
-    username=os.getenv("CLICKHOUSE_USER"),
-    password=os.getenv("CLICKHOUSE_PASSWORD"),
-)
+ch = clickhouse_client()
 ch.command("TRUNCATE TABLE twitch.dim_games")
 ch.insert(
     "twitch.dim_games",

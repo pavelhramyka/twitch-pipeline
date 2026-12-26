@@ -1,18 +1,15 @@
 """Ежедневный сбор числа фолловеров -> raw/followers/dt=.../part_NNNNN.json (MinIO)."""
 import argparse
 import json
-import os
 import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
-import boto3
 import requests
 
-# ДОПУЩЕНИЕ 1: имена из ingest_streams.py (get_token() без аргументов)
-from ingest_streams import BUCKET, CLIENT_ID, MINIO_ENDPOINT, MINIO_PASSWORD, MINIO_USER, get_token
+from pipeline_connections import BUCKET, CLIENT_ID, clickhouse_client, get_token, s3_client
 
 URL = "https://api.twitch.tv/helix/channels/followers"
 CHUNK_SIZE = 2000
@@ -97,28 +94,12 @@ def fetch_total(user_id: str, tokens: TokenHolder, gate: RateGate) -> int | None
 
 
 def get_user_ids(limit: int | None) -> list[str]:
-    import clickhouse_connect
 
-    client = clickhouse_connect.get_client(
-        host=os.getenv("CLICKHOUSE_HOST", "localhost"),
-        port=8123,
-        username=os.getenv("CLICKHOUSE_USER"),
-        password=os.getenv("CLICKHOUSE_PASSWORD"),
-    )
+    client = clickhouse_client()
     sql = "SELECT DISTINCT toString(user_id) AS u FROM twitch.stream_snapshots ORDER BY cityHash64(u)"
     if limit:
         sql += f" LIMIT {int(limit)}"
     return [r[0] for r in client.query(sql).result_rows]
-
-
-def s3_client():
-    return boto3.client(
-        "s3",
-        endpoint_url=MINIO_ENDPOINT,
-        aws_access_key_id=MINIO_USER,
-        aws_secret_access_key=MINIO_PASSWORD,
-        region_name="us-east-1",
-    )
 
 
 def load_done(s3, prefix: str) -> tuple[set[str], int]:
