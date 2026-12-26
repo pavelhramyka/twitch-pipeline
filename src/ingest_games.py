@@ -1,28 +1,13 @@
 import json
-import os
 import time
 from datetime import datetime, timezone
-
-import boto3
-import clickhouse_connect
 import requests
-from dotenv import load_dotenv
 
-load_dotenv()
-CLIENT_ID = os.getenv("TWITCH_CLIENT_ID")
-CLIENT_SECRET = os.getenv("TWITCH_CLIENT_SECRET")
+from pipeline_connections import BUCKET, CLIENT_ID, clickhouse_client, get_token, s3_client
+
+
 IGDB_URL = "https://api.igdb.com/v4/games"
 FIELDS = "name, first_release_date, genres.name, themes.name"
-
-
-def get_token() -> str:
-    resp = requests.post(
-        "https://id.twitch.tv/oauth2/token",
-        data={"client_id": CLIENT_ID, "client_secret": CLIENT_SECRET, "grant_type": "client_credentials"},
-        timeout=10,
-    )
-    resp.raise_for_status()
-    return resp.json()["access_token"]
 
 
 def igdb_query(headers: dict, body: str) -> list:
@@ -40,12 +25,7 @@ def igdb_query(headers: dict, body: str) -> list:
 now = datetime.now(timezone.utc)
 
 # 1) игры из ClickHouse
-ch = clickhouse_connect.get_client(
-    host=os.getenv("CLICKHOUSE_HOST", "localhost"),
-    port=8123,
-    username=os.getenv("CLICKHOUSE_USER"),
-    password=os.getenv("CLICKHOUSE_PASSWORD"),
-)
+ch = clickhouse_client()
 rows = ch.query(
     "SELECT game_id, argMax(game_name, snapshot_ts) FROM twitch.stream_snapshots "
     "WHERE game_id != 0 GROUP BY game_id"
@@ -83,13 +63,7 @@ for i in range(0, len(link_ids), 200):
 by_id = {str(x["id"]): x for x in igdb_items}
 
 # 4) сырой слой в S3: ответы API как есть
-s3 = boto3.client(
-    "s3",
-    endpoint_url=os.getenv("MINIO_ENDPOINT", "http://localhost:9000"),
-    aws_access_key_id=os.getenv("MINIO_ROOT_USER"),
-    aws_secret_access_key=os.getenv("MINIO_ROOT_PASSWORD"),
-    region_name="us-east-1",
-)
+s3 = s3_client()
 key = f"raw/games/dt={now:%Y-%m-%d}/games_{now:%H%M%S}.json"
 payload = {
     "fetched_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -98,12 +72,12 @@ payload = {
     "igdb": igdb_items,
 }
 s3.put_object(
-    Bucket="twitch-data",
+    Bucket=BUCKET,
     Key=key,
     Body=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
     ContentType="application/json",
 )
 
 # 5) строки справочника
-print(f"Raw saved: s3://twitch-data/{key}")
+print(f"Raw saved: s3://{BUCKET}/{key}")
 print(f"Games requested: {len(requested)}, with igdb_id: {sum(1 for g in games.values() if g['igdb_id'])}, found in IGDB: {len(by_id)}")

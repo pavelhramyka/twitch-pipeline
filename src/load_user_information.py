@@ -8,15 +8,11 @@
 """
 import argparse
 import json
-import os
 import sys
 from collections import Counter
 from datetime import datetime, timezone
 
-import boto3
-import clickhouse_connect
-
-from ingest_streams import BUCKET, MINIO_ENDPOINT, MINIO_PASSWORD, MINIO_USER
+from pipeline_connections import BUCKET, clickhouse_client, s3_client
 
 TABLE = "twitch.user_information"
 COLUMNS = [
@@ -55,16 +51,6 @@ def state_from_user(user: dict) -> tuple:
         TYPE_OF_USER.get(user_type, user_type),
         BROADCASTER_TYPE.get(broadcaster_type, broadcaster_type),
         naive_utc(parse_time(user["created_at"])),
-    )
-
-
-def s3_client():
-    return boto3.client(
-        "s3",
-        endpoint_url=MINIO_ENDPOINT,
-        aws_access_key_id=MINIO_USER,
-        aws_secret_access_key=MINIO_PASSWORD,
-        region_name="us-east-1",
     )
 
 
@@ -150,12 +136,7 @@ def main() -> int:
         print("ОШИБКА: в raw нет данных за этот день")
         return 1
 
-    ch = clickhouse_connect.get_client(
-        host=os.getenv("CLICKHOUSE_HOST", "localhost"),
-        port=8123,
-        username=os.getenv("CLICKHOUSE_USER"),
-        password=os.getenv("CLICKHOUSE_PASSWORD"),
-    )
+    ch = clickhouse_client()
     last = fetch_last(ch)
     print(f"В журнале уже {len(last)} каналов")
 

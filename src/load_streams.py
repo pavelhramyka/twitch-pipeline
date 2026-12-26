@@ -2,10 +2,7 @@ import os
 import sys
 from datetime import datetime, timedelta, timezone
 
-import clickhouse_connect
-from dotenv import load_dotenv
-
-load_dotenv()
+from pipeline_connections import BUCKET, clickhouse_client
 
 # --last-days N: читать только последние N дней (UTC). Без аргумента: все дни.
 if "--last-days" in sys.argv:
@@ -16,7 +13,7 @@ if "--last-days" in sys.argv:
 else:
     dt = "*"
 
-url = f"http://minio:9000/twitch-data/staging/streams/dt={dt}/*.parquet"  # адрес для сервера ClickHouse
+url = f"http://minio:9000/{BUCKET}/staging/streams/dt={dt}/*.parquet"  # адрес для сервера ClickHouse
 sql = f"""
 INSERT INTO twitch.stream_snapshots
 SELECT
@@ -35,12 +32,7 @@ FROM s3('{url}', '{os.environ["MINIO_ROOT_USER"]}', '{os.environ["MINIO_ROOT_PAS
 WHERE toDateTime(snapshot_ts, 'UTC') NOT IN (SELECT DISTINCT snapshot_ts FROM twitch.stream_snapshots)
 """
 
-ch = clickhouse_connect.get_client(
-    host=os.getenv("CLICKHOUSE_HOST", "localhost"),
-    port=8123,
-    username=os.getenv("CLICKHOUSE_USER"),
-    password=os.getenv("CLICKHOUSE_PASSWORD"),
-)
+ch = clickhouse_client()
 count = "SELECT uniqExact(snapshot_ts) FROM twitch.stream_snapshots"
 before = ch.query(count).result_rows[0][0]
 ch.command(sql)

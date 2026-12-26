@@ -6,15 +6,13 @@
 """
 import argparse
 import json
-import os
 import sys
 import time
 from datetime import datetime, timezone
 
-import boto3
 import requests
 
-from ingest_streams import BUCKET, CLIENT_ID, MINIO_ENDPOINT, MINIO_PASSWORD, MINIO_USER, get_token
+from pipeline_connections import BUCKET, CLIENT_ID, clickhouse_client, get_token, s3_client
 
 URL = "https://api.twitch.tv/helix/users"
 BATCH = 100       # Get Users принимает до 100 id за запрос
@@ -103,27 +101,6 @@ def get_user_ids(limit: int | None) -> list[str]:
     if limit:
         sql += f" LIMIT {int(limit)}"
     return [r[0] for r in client.query(sql).result_rows]
-
-
-def clickhouse_client():
-    import clickhouse_connect
-
-    return clickhouse_connect.get_client(
-        host=os.getenv("CLICKHOUSE_HOST", "localhost"),
-        port=8123,
-        username=os.getenv("CLICKHOUSE_USER"),
-        password=os.getenv("CLICKHOUSE_PASSWORD"),
-    )
-
-
-def s3_client():
-    return boto3.client(
-        "s3",
-        endpoint_url=MINIO_ENDPOINT,
-        aws_access_key_id=MINIO_USER,
-        aws_secret_access_key=MINIO_PASSWORD,
-        region_name="us-east-1",
-    )
 
 
 def load_done(s3, prefix: str) -> tuple[set[str], int]:

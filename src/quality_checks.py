@@ -2,17 +2,10 @@ import os
 import sys
 from datetime import datetime, timezone
 
-import clickhouse_connect
-from dotenv import load_dotenv
+from pipeline_connections import clickhouse_client
 
-load_dotenv()
 
-ch = clickhouse_connect.get_client(
-    host=os.getenv("CLICKHOUSE_HOST", "localhost"),
-    port=8123,
-    username=os.getenv("CLICKHOUSE_USER"),
-    password=os.getenv("CLICKHOUSE_PASSWORD"),
-)
+ch = clickhouse_client()
 
 GAPS_SQL = """
 SELECT countIf(gap > 900) FROM (

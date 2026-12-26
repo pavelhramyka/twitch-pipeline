@@ -2,11 +2,13 @@ import os
 import sys
 from datetime import datetime, timedelta, timezone
 
+from pipeline_connections import BUCKET
+
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 
-RAW = "s3a://twitch-data/raw/streams/"
-STAGING = "s3a://twitch-data/staging/streams/"
+RAW = f"s3a://{BUCKET}/raw/streams/"
+STAGING = f"s3a://{BUCKET}/staging/streams/"
 
 # --last-days N: обработать только последние N дней (UTC). Без аргумента: весь raw.
 last_days = None
