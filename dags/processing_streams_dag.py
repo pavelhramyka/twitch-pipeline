@@ -9,7 +9,7 @@ SPARK_ENV = (
 )
 
 with DAG(
-    dag_id="staging_and_load",
+    dag_id="processing_streams",
     description="raw JSON -> Spark -> staging Parquet -> ClickHouse (last 2 days, hourly)",
     start_date=datetime(2026, 11, 1, tzinfo=timezone.utc),
     schedule="15 * * * *",

@@ -1,30 +1,18 @@
-import os
 import sys
 from datetime import datetime, timedelta, timezone
+from spark_connection import create_spark_session, s3a
 
-from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 
-RAW = "s3a://twitch-data/raw/streams/"
-STAGING = "s3a://twitch-data/staging/streams/"
+RAW = s3a("raw/streams/")
+STAGING = s3a("staging/streams/")
 
 # --last-days N: обработать только последние N дней (UTC). Без аргумента: весь raw.
 last_days = None
 if "--last-days" in sys.argv:
     last_days = int(sys.argv[sys.argv.index("--last-days") + 1])
 
-spark = (
-    SparkSession.builder.appName("write_streams_staging")
-    .config("spark.hadoop.fs.s3a.endpoint", os.environ.get("MINIO_ENDPOINT", "http://minio:9000"))
-    .config("spark.hadoop.fs.s3a.access.key", os.environ["MINIO_ROOT_USER"])
-    .config("spark.hadoop.fs.s3a.secret.key", os.environ["MINIO_ROOT_PASSWORD"])
-    .config("spark.hadoop.fs.s3a.path.style.access", "true")
-    .config("spark.hadoop.fs.s3a.connection.ssl.enabled", "false")
-    .config("spark.hadoop.fs.s3a.impl", "org.apache.hadoop.fs.s3a.S3AFileSystem")
-    .config("spark.sql.sources.partitionOverwriteMode", "dynamic")
-    .getOrCreate()
-)
-spark.sparkContext.setLogLevel("WARN")
+spark = create_spark_session("write_streams_staging", {"spark.sql.sources.partitionOverwriteMode": "dynamic"})
 
 reader = spark.read.option("multiLine", "true")
 if last_days:

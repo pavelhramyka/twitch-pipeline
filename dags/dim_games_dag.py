@@ -19,6 +19,6 @@ with DAG(
     )
     load = BashOperator(
         task_id="load_dim_games",
-        bash_command="PYTHONPATH=/opt/airflow/src python /opt/airflow/src/api_data/load_games.py",
+        bash_command="PYTHONPATH=/opt/airflow/src python /opt/airflow/src/data_processing/load_games.py",
     )
     fetch >> load

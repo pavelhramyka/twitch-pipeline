@@ -123,7 +123,7 @@ Game genres are provided by [IGDB.com](https://www.igdb.com/). IGDB data is used
 | DAG | Schedule | Does |
 |---|---|---|
 | `ingest_streams` | every 10 min | Top-2000 streams snapshot into `raw` |
-| `staging_and_load` | hourly at :15 | Spark `raw` to `staging` (last 2 days), then load into ClickHouse |
+| `processing_streams` | hourly at :15 | Spark `raw` to `staging` (last 2 days), then load into ClickHouse |
 | `dim_games` | daily 06:00 UTC | Games and IGDB genres into `raw`, then rebuild `dim_games` |
 | `data_quality` | hourly at :40 | Nine checks on ClickHouse (freshness, gaps, duplicates, snapshot size, `dim_games` age, coverage, followers freshness, share of streamers missing on the latest day, duplicate keys). Results go to `twitch.data_quality_log`; ERROR fails the task, WARN skips it |
 | `followers_daily` | daily 00:30 UTC | Followers count of every known streamer into `raw` (about 70 min, rate-limited), then load into `streamer_followers` |
