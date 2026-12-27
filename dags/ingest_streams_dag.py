@@ -15,5 +15,5 @@ with DAG(
 ) as dag:
     BashOperator(
         task_id="ingest_streams",
-        bash_command="python /opt/airflow/src/ingest_streams.py",
+        bash_command="PYTHONPATH=/opt/airflow/src python /opt/airflow/src/api_data/ingest_streams.py",
     )

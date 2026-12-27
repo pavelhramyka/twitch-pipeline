@@ -14,14 +14,14 @@ with DAG(
 ) as dag:
     fetch = BashOperator(
         task_id="fetch_followers_to_raw",
-        bash_command="python /opt/airflow/src/ingest_followers.py --date {{ ds }}",
+        bash_command="PYTHONPATH=/opt/airflow/src python /opt/airflow/src/api_data/ingest_followers.py --date {{ ds }}",
         retries=2,
         retry_delay=timedelta(minutes=5),
         execution_timeout=timedelta(hours=6),
     )
     load = BashOperator(
         task_id="load_streamer_followers",
-        bash_command="python /opt/airflow/src/load_followers.py --date {{ ds }}",
+        bash_command="PYTHONPATH=/opt/airflow/src python /opt/airflow/src/data_processing/load_followers.py --date {{ ds }}",
         trigger_rule="all_done",
         retries=2,
         retry_delay=timedelta(minutes=2),

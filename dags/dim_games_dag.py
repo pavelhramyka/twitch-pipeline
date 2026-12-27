@@ -15,10 +15,10 @@ with DAG(
 ) as dag:
     fetch = BashOperator(
         task_id="fetch_games_to_raw",
-        bash_command="python /opt/airflow/src/ingest_games.py",
+        bash_command="PYTHONPATH=/opt/airflow/src python /opt/airflow/src/api_data/ingest_games.py",
     )
     load = BashOperator(
         task_id="load_dim_games",
-        bash_command="python /opt/airflow/src/load_games.py",
+        bash_command="PYTHONPATH=/opt/airflow/src python /opt/airflow/src/api_data/load_games.py",
     )
     fetch >> load

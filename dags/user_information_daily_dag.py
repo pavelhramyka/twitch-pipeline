@@ -14,14 +14,14 @@ with DAG(
 ) as dag:
     fetch = BashOperator(
         task_id="fetch_user_information_to_raw",
-        bash_command="python /opt/airflow/src/ingest_user_information.py --date {{ ds }}",
+        bash_command="PYTHONPATH=/opt/airflow/src python /opt/airflow/src/api_data/ingest_user_information.py --date {{ ds }}",
         retries=2,
         retry_delay=timedelta(minutes=5),
         execution_timeout=timedelta(hours=1),
     )
     load = BashOperator(
         task_id="load_user_information",
-        bash_command="python /opt/airflow/src/load_user_information.py --date {{ ds }}",
+        bash_command="PYTHONPATH=/opt/airflow/src python /opt/airflow/src/data_processing/load_user_information.py --date {{ ds }}",
         trigger_rule="all_done",
         retries=2,
         retry_delay=timedelta(minutes=2),

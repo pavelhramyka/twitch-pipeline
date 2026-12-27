@@ -28,6 +28,6 @@ with DAG(
     )
     load_clickhouse = BashOperator(
         task_id="load_staging_to_clickhouse",
-        bash_command="python /opt/airflow/src/load_streams.py --last-days 2",
+        bash_command="PYTHONPATH=/opt/airflow/src python /opt/airflow/src/data_processing/load_streams.py --last-days 2",
     )
     spark_staging >> load_clickhouse
