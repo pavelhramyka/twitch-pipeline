@@ -9,7 +9,7 @@ SPARK_ENV = (
 )
 
 with DAG(
-    dag_id="staging_and_load",
+    dag_id="processing_streams",
     description="raw JSON -> Spark -> staging Parquet -> ClickHouse (last 2 days, hourly)",
     start_date=datetime(2026, 11, 1, tzinfo=timezone.utc),
     schedule="15 * * * *",
@@ -28,6 +28,6 @@ with DAG(
     )
     load_clickhouse = BashOperator(
         task_id="load_staging_to_clickhouse",
-        bash_command="python /opt/airflow/src/load_streams.py --last-days 2",
+        bash_command="PYTHONPATH=/opt/airflow/src python /opt/airflow/src/data_processing/load_streams.py --last-days 2",
     )
     spark_staging >> load_clickhouse
