@@ -4,14 +4,14 @@ css: ''
 slug: null
 certified_by: ''
 certification_details: ''
-published: false
+published: true
 uuid: c2ad1a11-05be-4d19-ab5f-f4962afe7e13
 position:
   CHART-explore-1-1:
     children: []
     id: CHART-explore-1-1
     meta:
-      chartId: 1
+      chartId: 3
       height: 50
       sliceName: Top games by viewers
       uuid: 7463e501-fe0c-408f-8c07-6199986da329
@@ -25,7 +25,7 @@ position:
     children: []
     id: CHART-explore-2-1
     meta:
-      chartId: 2
+      chartId: 4
       height: 50
       sliceName: Total viewers now
       uuid: 5bea19d3-4a0d-453e-bcdd-c538250236b6
@@ -35,11 +35,39 @@ position:
     - GRID_ID
     - ROW-IORisdwl4T6JC4V2Uf2TX
     type: CHART
+  CHART-explore-22-1:
+    children: []
+    id: CHART-explore-22-1
+    meta:
+      chartId: 22
+      height: 50
+      sliceName: Users by broadcaster type
+      uuid: 744cae4c-623f-45e2-b49e-7b49b1f8f776
+      width: 4
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-x0oIJpKLcO06thMmtszI1
+    type: CHART
+  CHART-explore-23-1:
+    children: []
+    id: CHART-explore-23-1
+    meta:
+      chartId: 23
+      height: 50
+      sliceName: Channels vs viewer-hours by broadcaster type (last 24h)
+      uuid: 31c5cb6f-ed54-43c0-b2ae-301f97a91b79
+      width: 4
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-NidgM_yqY3i7kxa-L10kq
+    type: CHART
   CHART-explore-3-1:
     children: []
     id: CHART-explore-3-1
     meta:
-      chartId: 3
+      chartId: 2
       height: 50
       sliceName: Streams in snapshot
       uuid: 51c78341-8eeb-46d5-a08a-5a02d15605a6
@@ -53,7 +81,7 @@ position:
     children: []
     id: CHART-explore-4-1
     meta:
-      chartId: 4
+      chartId: 1
       height: 50
       sliceName: Snapshot time (UTC)
       uuid: 60a40d76-0296-4756-b022-a48073576fd5
@@ -61,13 +89,15 @@ position:
     parents:
     - ROOT_ID
     - GRID_ID
-    - ROW-T9PJNTHdwknUNZDwfrM5P
+    - ROW-IORisdwl4T6JC4V2Uf2TX
     type: CHART
   DASHBOARD_VERSION_KEY: v2
   GRID_ID:
     children:
     - ROW-l1E9oZh4RinZXpFIjPKs6
     - ROW-IORisdwl4T6JC4V2Uf2TX
+    - ROW-x0oIJpKLcO06thMmtszI1
+    - ROW-NidgM_yqY3i7kxa-L10kq
     id: GRID_ID
     parents:
     - ROOT_ID
@@ -100,6 +130,38 @@ position:
     - GRID_ID
     - ROW-l1E9oZh4RinZXpFIjPKs6
     type: MARKDOWN
+  MARKDOWN-QIRwVGbeJ-oYIf3Ed_BjA:
+    children: []
+    id: MARKDOWN-QIRwVGbeJ-oYIf3Ed_BjA
+    meta:
+      code: "Share of channels and of viewer-hours by broadcaster type, among streamers\
+        \ seen in the top-2000 over the 24 hours up to the latest snapshot. \n* \"\
+        unknown\": the channel is not in our user directory yet (it appeared after\
+        \ the last daily collection); \n* \"unavailable\": Twitch returned no profile\
+        \ for the account at the last check (for example, it was deleted or suspended)."
+      height: 19
+      width: 8
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-NidgM_yqY3i7kxa-L10kq
+    type: MARKDOWN
+  MARKDOWN-W26-TnvoIiPDrmghUodof:
+    children: []
+    id: MARKDOWN-W26-TnvoIiPDrmghUodof
+    meta:
+      code: "All channels ever seen in our top-2000 snapshots, by their latest known\
+        \ broadcaster type. \n* \"partner\" and \"affiliate\": members of the Twitch\
+        \ Partner and Affiliate programs; \n* \"normal_broadcaster\": neither of the\
+        \ two; \n* \"unavailable\": Twitch returned no profile for the account at\
+        \ the last check (it was deleted or suspended or blocked channel)."
+      height: 30
+      width: 8
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-x0oIJpKLcO06thMmtszI1
+    type: MARKDOWN
   ROOT_ID:
     children:
     - GRID_ID
@@ -119,11 +181,34 @@ position:
     - ROOT_ID
     - GRID_ID
     type: ROW
+  ROW-NidgM_yqY3i7kxa-L10kq:
+    children:
+    - CHART-explore-23-1
+    - MARKDOWN-QIRwVGbeJ-oYIf3Ed_BjA
+    id: ROW-NidgM_yqY3i7kxa-L10kq
+    meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
   ROW-l1E9oZh4RinZXpFIjPKs6:
     children:
     - MARKDOWN-3j7OVnMaKJQDk_FQsGdWy
     id: ROW-l1E9oZh4RinZXpFIjPKs6
     meta:
+      background: BACKGROUND_TRANSPARENT
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    type: ROW
+  ROW-x0oIJpKLcO06thMmtszI1:
+    children:
+    - CHART-explore-22-1
+    - MARKDOWN-W26-TnvoIiPDrmghUodof
+    id: ROW-x0oIJpKLcO06thMmtszI1
+    meta:
+      '0': ROOT_ID
       background: BACKGROUND_TRANSPARENT
     parents:
     - ROOT_ID
@@ -139,14 +224,38 @@ metadata:
         - 2
         - 3
         - 4
-    '4':
-      id: 4
+        - 22
+        - 23
+    '3':
+      id: 3
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 1
+        - 2
+        - 4
+        - 22
+        - 23
+    '22':
+      id: 22
       crossFilters:
         scope: global
         chartsInScope:
         - 1
         - 2
         - 3
+        - 4
+        - 23
+    '23':
+      id: 23
+      crossFilters:
+        scope: global
+        chartsInScope:
+        - 1
+        - 2
+        - 3
+        - 4
+        - 22
   global_chart_configuration:
     scope:
       rootPath:
@@ -157,6 +266,8 @@ metadata:
     - 2
     - 3
     - 4
+    - 22
+    - 23
   shared_label_colors:
     SUM(viewer_count): '#1FA8C9'
   timed_refresh_immune_slices: []
@@ -166,5 +277,6 @@ metadata:
   label_colors: {}
   color_scheme_domain: []
   cross_filters_enabled: true
+  native_filter_configuration: []
   default_filters: '{}'
 version: 1.0.0

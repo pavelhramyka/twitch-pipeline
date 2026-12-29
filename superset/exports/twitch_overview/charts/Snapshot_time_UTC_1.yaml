@@ -1,0 +1,48 @@
+slice_name: Snapshot time (UTC)
+description: null
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  datasource: 1__table
+  viz_type: table
+  query_mode: aggregate
+  groupby:
+  - snapshot_ts
+  temporal_columns_lookup:
+    snapshot_ts: true
+    started_at: true
+  metrics:
+  - count
+  all_columns: []
+  percent_metrics: []
+  adhoc_filters:
+  - clause: WHERE
+    subject: snapshot_ts
+    operator: TEMPORAL_RANGE
+    comparator: No filter
+    expressionType: SIMPLE
+  order_by_cols: []
+  row_limit: 1000
+  server_page_length: 10
+  order_desc: true
+  table_timestamp_format: smart_date
+  allow_render_html: true
+  column_config:
+    count:
+      d3SmallNumberFormat: ',d'
+      d3NumberFormat: ',d'
+  show_cell_bars: true
+  color_pn: true
+  comparison_color_scheme: Green
+  conditional_formatting: []
+  comparison_type: values
+  extra_form_data: {}
+  dashboards:
+  - 1
+  annotation_layers: []
+query_context: null
+cache_timeout: null
+uuid: 60a40d76-0296-4756-b022-a48073576fd5
+version: 1.0.0
+dataset_uuid: 560b3e5b-13d7-419e-beff-9e604314d715
