@@ -1,7 +1,7 @@
 # Twitch streaming analytics pipeline
 
 End-to-end data engineering project: collect live-stream snapshots, game data and channel follower counts from the Twitch API and game genres from the IGDB API,
-process them with Spark, store them in ClickHouse and explore them in Superset.
+process them with Spark, store them in ClickHouse and explore them in Superset. It also keeps a directory of channel attributes (broadcaster type, account creation date, availability).
 Everything runs in Docker on a single VPS and is orchestrated by Airflow.
 The project was first built and run locally in Docker, then moved to the server.
 
@@ -12,10 +12,12 @@ flowchart LR
     TW[Twitch Helix API] -->|"streams, every 10 min"| RAW[(MinIO raw: JSON)]
     IG[Twitch games + IGDB API] -->|"games, daily"| RAW
     TW -->|"followers, daily"| RAW
+    TW -->|"user information, daily"| RAW
     RAW -->|"Spark, hourly"| STG[(MinIO staging: Parquet)]
     STG -->|"streams loader"| CH[(ClickHouse)]
     RAW -->|"dim_games loader, daily"| CH
     RAW -->|"followers loader, no Spark"| CH
+    RAW -->|"user information loader, no Spark"| CH
     CH --> SS[Superset dashboards]
     AF{{Airflow}} -.schedules.- TW
     AF -.schedules.- RAW
@@ -24,9 +26,9 @@ flowchart LR
 
 | Layer | What it holds |
 |---|---|
-| `raw` | Untouched API responses: one JSON per top-2000 snapshot (`raw/streams/dt=.../hour=.../`) and one per games run (`raw/games/dt=.../`, Twitch games together with the matching IGDB items). Follower counts are the exception: only the extracted records (`user_id`, `total`) are stored, in parts of 2,000 channels (`raw/followers/dt=.../part_NNNNN.json`) |
+| `raw` | Untouched API responses: one JSON per top-2000 snapshot (`raw/streams/dt=.../hour=.../`) and one per games run (`raw/games/dt=.../`, Twitch games together with the matching IGDB items). Follower counts are the exception: only the extracted records (`user_id`, `total`) are stored, in parts of 2,000 channels (`raw/followers/dt=.../part_NNNNN.json`). User information is stored as returned by Get Users, together with the requested IDs (`raw/user_information/dt=.../part_NNNNN.json`) |
 | `staging` | Flattened, typed Parquet, partitioned by day (`rank`, dedup, "no category" label) |
-| ClickHouse | `stream_snapshots` (fact table), `dim_games` (genres from IGDB), `streamer_followers` (one row per streamer and day), `data_quality_log` (results of the quality checks), views `latest_snapshot`, `last_day` and `dq_latest` |
+| ClickHouse | `stream_snapshots` (fact table), `dim_games` (genres from IGDB), `streamer_followers` (one row per streamer and day), `data_quality_log` (results of the quality checks), views `latest_snapshot`, `last_day` and `dq_latest`. `user_information` (change log of channel attributes) and the view `user_information_current` |
 
 ## Live demo
 
@@ -67,6 +69,9 @@ Server-side pagination and search by login are enabled. SQL: `streamer_report` i
 ### Streamer followers
 Followers of one channel by day. Pick a channel in the `Channel login` filter (the streamer's latest login; a streamer who changed login is found under the new one). SQL: `streamer_followers_daily` in [`sql/superset_datasets.sql`](sql/superset_datasets.sql). A value is taken during the daily collection (about 00:30-01:45 UTC), not at midnight. The count can go down, and the Y axis is truncated, so small changes look large. History starts on 2026-12-18.
 
+### Broadcaster types
+`Users by broadcaster type`: all known channels by their latest type. `Channels vs viewer-hours by broadcaster type`: share of channels and of viewer-hours per type among streamers of the last 24 hours.
+
 ### Dashboard definitions
 Dashboards, charts and datasets are exported to `superset/exports/` (one folder per dashboard),
 so they live in Git, not only inside the Superset container volume.
@@ -75,7 +80,7 @@ SQL of the virtual datasets is also in `sql/superset_datasets.sql`.
 
 To restore the dashboards:
 
-1. Make sure ClickHouse has the tables and views (`sql/01_stream_snapshots.sql`, `sql/02_dim_games.sql`, `sql/03_data_quality_log.sql`, `sql/04_streamer_followers.sql`, `sql/05_views.sql`)
+1. Make sure ClickHouse has the tables and views (`sql/01_stream_snapshots.sql`, `sql/02_dim_games.sql`, `sql/03_data_quality_log.sql`, `sql/04_streamer_followers.sql`, `sql/05_views.sql`, `sql/06_user_information.sql`)
    and data (run the Airflow DAGs).
 2. Build the zip files: `.\scripts\pack_superset_exports.ps1` (creates `superset/dist/*.zip`).
 3. In Superset: Dashboards, Import, upload the zips one by one (`twitch_overview` first)
@@ -98,6 +103,7 @@ Docker Compose, MinIO (S3), Spark 3.5.3, Airflow 3.4.0 (LocalExecutor), ClickHou
 | Twitch Helix, streams | top-2000 live streams (20 pages of 100) | every 10 min | one rate-limit bucket (800 points) per Client ID, shared by all requests made with an app token |
 | Twitch Helix, games | `igdb_id` of the games seen in the snapshots | daily | same bucket |
 | Twitch Helix, channel followers | `total` of every known streamer | daily | same bucket, one request per channel |
+| Twitch Helix, users | broadcaster type, creation date and availability of known streamers | daily | same bucket |
 | IGDB | genres of the games that have an `igdb_id` (200 games per request) | daily | 4 requests per second; authentication goes through Twitch OAuth |
 
 Game genres are provided by [IGDB.com](https://www.igdb.com/). IGDB data is used under the IGDB API terms and the Twitch Developer Services Agreement.
@@ -107,9 +113,9 @@ Game genres are provided by [IGDB.com](https://www.igdb.com/). IGDB data is used
 | Path | What it holds |
 |---|---|
 | `dags/` | One file per Airflow DAG (`<dag_id>_dag.py`) |
-| `src/` | `ingest_streams.py`, `ingest_games.py`, `ingest_followers.py` write to `raw`; `load_streams.py`, `load_games.py`, `load_followers.py` load into ClickHouse; `quality_checks.py` runs the data quality checks. `pipeline_connections.py` holds the shared code: settings from the environment, the Twitch app token, and the MinIO and ClickHouse clients |
+| `src/` | `api_data/`: `ingest_*.py` write to `raw`; `data_processing/`: `load_*.py` load into ClickHouse; `quality_checks.py` runs the data quality checks; `pipeline_connections.py` holds the shared code |
 | `spark_jobs/` | `write_streams_staging.py`: Spark job from `raw` to `staging` (streams only) |
-| `sql/` | `01`-`05`: ClickHouse objects, run in numeric order. `superset_datasets.sql`: queries of the Superset virtual datasets (not a migration, so it has no number) |
+| `sql/` | `01`-`06`: ClickHouse objects, run in numeric order. `superset_datasets.sql`: queries of the Superset virtual datasets (not a migration, so it has no number) |
 | `superset/exports/` | Exported Superset dashboards, one folder per dashboard |
 | `docker/` | Dockerfiles for Airflow and Superset, `superset_config.py`, `Caddyfile` |
 | `scripts/` | `check_secrets.ps1` (run before every commit), `pack_superset_exports.ps1` (builds importable zips) |
@@ -127,6 +133,7 @@ Game genres are provided by [IGDB.com](https://www.igdb.com/). IGDB data is used
 | `dim_games` | daily 06:00 UTC | Games and IGDB genres into `raw`, then rebuild `dim_games` |
 | `data_quality` | hourly at :40 | Nine checks on ClickHouse (freshness, gaps, duplicates, snapshot size, `dim_games` age, coverage, followers freshness, share of streamers missing on the latest day, duplicate keys). Results go to `twitch.data_quality_log`; ERROR fails the task, WARN skips it |
 | `followers_daily` | daily 00:30 UTC | Followers count of every known streamer into `raw` (about 70 min, rate-limited), then load into `streamer_followers` |
+| `user_information_daily` | daily <02:30> UTC | Channel attributes into `raw`, then load changes into `user_information` |
 
 ## Design decisions
 
@@ -170,7 +177,7 @@ Game genres are provided by [IGDB.com](https://www.igdb.com/). IGDB data is used
 1. Copy `.env.example` to `.env` and fill in your Twitch app credentials
    (create an app at https://dev.twitch.tv/console, Client Type: Confidential). One Twitch app is enough: the same Client ID and Secret are used for the Twitch API and for IGDB, which authenticates through Twitch. On a server also set SITE_ADDRESS and SUPERSET_COOKIE_SECURE (see Deployment).
 2. Start storage: `docker compose up -d`, then create the bucket `twitch-data` in the MinIO console (http://localhost:9001).
-3. Create ClickHouse objects: run `sql/01_stream_snapshots.sql`, `sql/02_dim_games.sql`, `sql/03_data_quality_log.sql`, `sql/04_streamer_followers.sql`, `sql/05_views.sql`
+3. Create ClickHouse objects: run `sql/01_stream_snapshots.sql`, `sql/02_dim_games.sql`, `sql/03_data_quality_log.sql`, `sql/04_streamer_followers.sql`, `sql/05_views.sql`, `sql/06_user_information.sql`
    in numeric order. The numbers follow the dependencies: for example `05_views.sql` reads the table created by `03_data_quality_log.sql`.
    `sql/superset_datasets.sql` is not a migration (it only holds the queries of the Superset virtual datasets), so it is not run here and has no number
    (for example `Get-Content sql\01_stream_snapshots.sql | docker exec -i clickhouse clickhouse-client --user default --password <password> --multiquery`).
