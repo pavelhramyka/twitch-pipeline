@@ -1,0 +1,30 @@
+slice_name: Streams in snapshot
+description: null
+certified_by: null
+certification_details: null
+viz_type: big_number_total
+params:
+  datasource: 1__table
+  viz_type: big_number_total
+  slice_id: 3
+  metric: count
+  adhoc_filters:
+  - clause: WHERE
+    comparator: No filter
+    expressionType: SIMPLE
+    operator: TEMPORAL_RANGE
+    subject: snapshot_ts
+  header_font_size: 0.3
+  subheader_font_size: 0.15
+  y_axis_format: ',d'
+  time_format: smart_date
+  conditional_formatting: []
+  extra_form_data: {}
+  dashboards:
+  - 1
+  annotation_layers: []
+query_context: null
+cache_timeout: null
+uuid: 51c78341-8eeb-46d5-a08a-5a02d15605a6
+version: 1.0.0
+dataset_uuid: 560b3e5b-13d7-419e-beff-9e604314d715

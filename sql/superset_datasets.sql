@@ -240,3 +240,45 @@ SELECT
     f.followers     AS followers
 FROM twitch.streamer_followers AS f
 INNER JOIN logins AS l ON f.user_id = l.user_id
+
+-- Datasets: user_information_broadcaster_type and user_information_audience_share
+
+SELECT user_id, if(is_available, broadcaster_type, 'unavailable') AS broadcaster_group
+FROM twitch.user_information_current
+
+WITH (SELECT max(snapshot_ts) FROM twitch.stream_snapshots) - INTERVAL 24 HOUR AS since
+SELECT
+    coalesce(nullIf(i.broadcaster_group, ''), 'unknown') AS broadcaster_group,
+    round(100 * count() / sum(count()) OVER (), 2) AS channels_share_pct,
+    round(100 * sum(s.viewer_hours) / sum(sum(s.viewer_hours)) OVER (), 2) AS viewer_hours_share_pct
+FROM
+(
+    -- одна строка на канал
+    SELECT ss.user_id AS user_id, sum(ss.viewer_count * t.seconds / 3600) AS viewer_hours
+    FROM twitch.stream_snapshots AS ss
+    INNER JOIN
+    (
+        -- длина интервала для каждого снимка
+        SELECT
+            snapshot_ts,
+            lagInFrame(snapshot_ts) OVER (ORDER BY snapshot_ts ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS prev_ts,
+            least(greatest(dateDiff('second', prev_ts, snapshot_ts), 1), 1800) AS seconds
+        FROM
+        (
+            SELECT DISTINCT snapshot_ts
+            FROM twitch.stream_snapshots
+            WHERE snapshot_ts >= since
+        )
+    ) AS t USING (snapshot_ts)
+    WHERE ss.snapshot_ts >= since AND toUnixTimestamp(t.prev_ts) > 0
+    GROUP BY ss.user_id
+) AS s
+LEFT JOIN
+(
+    SELECT
+        user_id,
+        if(is_available, broadcaster_type, 'unavailable') AS broadcaster_group
+    FROM twitch.user_information_current
+) AS i ON s.user_id = i.user_id
+GROUP BY broadcaster_group
+ORDER BY viewer_hours_share_pct DESC

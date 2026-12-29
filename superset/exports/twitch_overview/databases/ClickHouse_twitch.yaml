@@ -1,5 +1,5 @@
 database_name: ClickHouse twitch
-sqlalchemy_uri: clickhousedb+connect://default:XXXXXXXXXX@clickhouse:8123/twitch
+sqlalchemy_uri: clickhousedb+connect://superset_ro:XXXXXXXXXX@clickhouse:8123/twitch
 cache_timeout: null
 expose_in_sqllab: true
 allow_run_async: false
