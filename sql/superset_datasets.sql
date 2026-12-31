@@ -262,7 +262,7 @@ FROM
         SELECT
             snapshot_ts,
             lagInFrame(snapshot_ts) OVER (ORDER BY snapshot_ts ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS prev_ts,
-            least(greatest(dateDiff('second', prev_ts, snapshot_ts), 1), 1800) AS seconds
+            dateDiff('second', prev_ts, snapshot_ts) AS seconds
         FROM
         (
             SELECT DISTINCT snapshot_ts
@@ -270,7 +270,7 @@ FROM
             WHERE snapshot_ts >= since
         )
     ) AS t USING (snapshot_ts)
-    WHERE ss.snapshot_ts >= since AND toUnixTimestamp(t.prev_ts) > 0
+    WHERE ss.snapshot_ts >= since AND t.seconds BETWEEN 1 AND 1800
     GROUP BY ss.user_id
 ) AS s
 LEFT JOIN
