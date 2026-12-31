@@ -18,6 +18,7 @@ flowchart LR
     RAW -->|"dim_games loader, daily"| CH
     RAW -->|"followers loader, no Spark"| CH
     RAW -->|"user information loader, no Spark"| CH
+    RAW -->|"backup, daily"| GD[(Google Drive)]
     CH --> SS[Superset dashboards]
     AF{{Airflow}} -.schedules.- TW
     AF -.schedules.- RAW
@@ -113,7 +114,7 @@ Game genres are provided by [IGDB.com](https://www.igdb.com/). IGDB data is used
 | Path | What it holds |
 |---|---|
 | `dags/` | One file per Airflow DAG (`<dag_id>_dag.py`) |
-| `src/` | `api_data/`: `ingest_*.py` write to `raw`; `data_processing/`: `load_*.py` load into ClickHouse; `quality_checks.py` runs the data quality checks; `pipeline_connections.py` holds the shared code |
+| `src/` | `api_data/`: `ingest_*.py` write to `raw`; `data_processing/`: `load_*.py` load into ClickHouse; `quality_checks.py` runs the data quality checks; `pipeline_connections.py` holds the shared code; `backup_raw.py` copies finished days of `raw` to Google Drive |
 | `spark_jobs/` | `write_streams_staging.py`: Spark job from `raw` to `staging` (streams only) |
 | `sql/` | `01`-`06`: ClickHouse objects, run in numeric order. `superset_datasets.sql`: queries of the Superset virtual datasets (not a migration, so it has no number) |
 | `superset/exports/` | Exported Superset dashboards, one folder per dashboard |
@@ -134,6 +135,7 @@ Game genres are provided by [IGDB.com](https://www.igdb.com/). IGDB data is used
 | `data_quality` | hourly at :40 | Nine checks on ClickHouse (freshness, gaps, duplicates, snapshot size, `dim_games` age, coverage, followers freshness, share of streamers missing on the latest day, duplicate keys). Results go to `twitch.data_quality_log`; ERROR fails the task, WARN skips it |
 | `followers_daily` | daily 00:30 UTC | Followers count of every known streamer into `raw` (about 70 min, rate-limited), then load into `streamer_followers` |
 | `user_information_daily` | daily <02:30> UTC | Channel attributes into `raw`, then load changes into `user_information` |
+| `backup_raw` | daily 00:53 UTC | One `tar.gz` per finished UTC day and `raw` folder, uploaded to Google Drive with rclone; days already there are skipped |
 
 ## Design decisions
 
@@ -210,6 +212,24 @@ The network and `sleep` are mocked, so the tests never call Twitch, and `pytest`
 - Long-running services have `restart: unless-stopped`, so Docker brings them back after a server reboot or a crash.
 - New SQL migrations are applied manually (for example `sql/04_streamer_followers.sql`).
 - A newly enabled DAG starts a run immediately, so `followers_daily` begins a full pass right after it is switched on.
+
+## Backup and restore
+
+`raw` is the source of truth, so it is copied to Google Drive (`twitch-backup/<folder>/<folder>_dt=YYYY-MM-DD.tar.gz`). The current day is never packed. ClickHouse, `staging`, Superset state and `.env` are not part of this backup.
+
+Setup:
+
+1. Create your own Google OAuth client (Desktop app, scope `drive.file`) and publish the app, otherwise the token expires after 7 days.
+2. Run `rclone config` and create a Drive remote named `gdrive`.
+3. Copy `rclone.conf` to `./rclone/` (ignored by Git, contains secrets). On Linux: `chown -R 50000:0 rclone`.
+4. Rebuild the Airflow image and enable `backup_raw`.
+
+Restore:
+
+1. Download the archives and unpack each with `tar -xzf <file> -C restore`.
+2. Upload `restore/raw` to the `raw/` prefix of the MinIO bucket.
+3. Rebuild `staging` and ClickHouse with the Spark job and the loaders.
+
 
 ## License
 
